@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <title>Material Weather - 极简至美天气</title>
+    <meta name="description" content="基于 Material Design 3 风格设计的动态响应式天气应用，支持自动定位与多城市管理。" />
+  </head>
+  <body class="theme-dark weather-sunny">
+    <div id="app">
+      
+      <!-- ==========================================
+           1. ADAPTIVE NAVIGATION (DESKTOP RAIL)
+           ========================================== -->
+      <nav class="nav-rail">
+        <div class="nav-rail-logo">
+          <span class="material-symbols-outlined" style="font-size: 36px;">filter_drama</span>
+        </div>
+        
+        <a href="#forecast" class="nav-item active" data-view="forecast">
+          <div class="nav-icon-wrapper">
+            <div class="nav-item-indicator"></div>
+            <span class="material-symbols-outlined">wb_sunny</span>
+          </div>
+          <span class="nav-label">预报</span>
+        </a>
+        
+        <a href="#cities" class="nav-item" data-view="cities">
+          <div class="nav-icon-wrapper">
+            <div class="nav-item-indicator"></div>
+            <span class="material-symbols-outlined">location_on</span>
+          </div>
+          <span class="nav-label">城市</span>
+        </a>
+        
+        <a href="#settings" class="nav-item" data-view="settings">
+          <div class="nav-icon-wrapper">
+            <div class="nav-item-indicator"></div>
+            <span class="material-symbols-outlined">settings</span>
+          </div>
+          <span class="nav-label">设置</span>
+        </a>
+      </nav>
+
+      <!-- ==========================================
+           2. MAIN VIEWPORT
+           ========================================== -->
+      <main class="main-viewport">
+        
+        <!-- --- SEARCH HEADER BAR --- -->
+        <header class="search-container">
+          <div class="search-bar">
+            <span class="material-symbols-outlined search-icon" id="search-btn">search</span>
+            
+            <input 
+              type="text" 
+              class="search-input" 
+              id="search-input" 
+              placeholder="搜索城市..." 
+              autocomplete="off" 
+            />
+            
+            <div class="search-actions">
+              <button class="icon-btn" id="location-btn" title="获取当前位置">
+                <span class="material-symbols-outlined">my_location</span>
+              </button>
+              <button class="icon-btn" id="theme-btn" title="切换深浅主题">
+                <span class="material-symbols-outlined" id="theme-icon">dark_mode</span>
+              </button>
+            </div>
+          </div>
+          
+          <!-- Autocomplete suggestion list -->
+          <div class="autocomplete-dropdown" id="autocomplete-list"></div>
+        </header>
+
+        <!-- ==========================================
+             2A. VIEW 1: FORECAST & DETAILS PANEL
+             ========================================== -->
+        <section class="view-panel active" id="forecast-panel">
+          
+          <!-- Giant Dynamic Hero Weather Card -->
+          <div class="glass-card hero-weather-card">
+            <div class="hero-main-info">
+              <div class="hero-city-meta">
+                <div class="hero-city-row">
+                  <h1 class="hero-city-name" id="hero-city-name">--</h1>
+                  <button class="icon-btn favorite-btn" id="pin-city-btn" title="收藏此城市">
+                    <span class="material-symbols-outlined" id="pin-icon">favorite_border</span>
+                  </button>
+                </div>
+                <span class="hero-date-time" id="hero-date-time">获取中...</span>
+              </div>
+              
+              <div class="hero-temp-section">
+                <span class="hero-temperature" id="hero-temp">--</span>
+                <span class="hero-temp-unit" id="hero-unit">°C</span>
+              </div>
+              
+              <div class="hero-bottom-info">
+                <div class="hero-weather-desc">
+                  <span class="material-symbols-outlined" id="hero-weather-icon" style="font-size: 28px; color: var(--weather-tint);">wb_sunny</span>
+                  <span id="hero-weather-text">--</span>
+                </div>
+                <span class="hero-range-desc" id="hero-temp-range">-- / --</span>
+              </div>
+            </div>
+            
+            <!-- Animated Visual SVG Weather Art -->
+            <div class="hero-art-panel" id="hero-art-panel">
+              <canvas class="weather-particles" id="weather-particles"></canvas>
+              <!-- SVG dynamically injected by Javascript -->
+            </div>
+          </div>
+
+          <!-- Hourly Forecast Card (24 Hours Scrollable) -->
+          <div class="glass-card hourly-container">
+            <h2 class="hourly-title">
+              <span class="material-symbols-outlined">schedule</span>
+              24小时内天气预报
+            </h2>
+            <div class="hourly-scroll-wrapper" id="hourly-list">
+              <!-- Hourly list items injected by JS -->
+            </div>
+          </div>
+
+          <!-- 7-Day Forecast Card (Apple Weather Style with dynamic bars) -->
+          <div class="glass-card weekly-container">
+            <h2 class="hourly-title">
+              <span class="material-symbols-outlined">calendar_month</span>
+              未来7天天气预报
+            </h2>
+            <div class="weekly-list" id="weekly-list">
+              <!-- Weekly rows injected by JS -->
+            </div>
+          </div>
+
+          <!-- Detailed Metrics Grid -->
+          <div class="metrics-grid">
+            
+            <!-- 1. Air Quality Widget -->
+            <div class="glass-card metric-card">
+              <div class="metric-header">
+                <span class="material-symbols-outlined">air</span>
+                空气质量指数 (AQI)
+              </div>
+              <div class="metric-body">
+                <div class="aqi-container">
+                  <div class="aqi-summary-row">
+                    <span class="aqi-value" id="aqi-val">--</span>
+                    <span class="aqi-badge aqi-good" id="aqi-badge">优</span>
+                  </div>
+                  <div class="aqi-track">
+                    <div class="aqi-pin" id="aqi-pin" style="left: 10%;"></div>
+                  </div>
+                  <div class="aqi-details-grid">
+                    <div class="aqi-detail-item">
+                      <span class="aqi-detail-label">PM2.5</span>
+                      <span class="aqi-detail-val" id="pm25-val">--</span>
+                    </div>
+                    <div class="aqi-detail-item">
+                      <span class="aqi-detail-label">PM10</span>
+                      <span class="aqi-detail-val" id="pm10-val">--</span>
+                    </div>
+                    <div class="aqi-detail-item">
+                      <span class="aqi-detail-label">NO₂</span>
+                      <span class="aqi-detail-val" id="no2-val">--</span>
+                    </div>
+                    <div class="aqi-detail-item">
+                      <span class="aqi-detail-label">O₃</span>
+                      <span class="aqi-detail-val" id="o3-val">--</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Interactive SVG Wind Compass -->
+            <div class="glass-card metric-card">
+              <div class="metric-header">
+                <span class="material-symbols-outlined">airwave</span>
+                风向风速
+              </div>
+              <div class="metric-body">
+                <div class="wind-widget-container">
+                  <div class="wind-compass-wrapper">
+                    <svg class="wind-compass-svg" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.2"/>
+                      <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2, 4" stroke-opacity="0.3"/>
+                      <text x="50" y="16" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">北</text>
+                      <text x="50" y="92" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">南</text>
+                      <text x="14" y="53" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">西</text>
+                      <text x="86" y="53" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">东</text>
+                      <g id="wind-arrow-group" class="compass-arrow" transform="rotate(0)">
+                        <polygon points="50,15 44,45 50,38 56,45" fill="var(--md-sys-color-primary)"/>
+                        <circle cx="50" cy="50" r="4" fill="var(--md-sys-color-primary)"/>
+                      </g>
+                    </svg>
+                  </div>
+                  <div class="wind-text-block">
+                    <span class="wind-speed" id="wind-speed-val">--</span>
+                    <span class="wind-dir-desc" id="wind-dir-val">获取中</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Sunrise & Sunset Solar Arc Widget -->
+            <div class="glass-card metric-card">
+              <div class="metric-header">
+                <span class="material-symbols-outlined">wb_twilight</span>
+                日出日落
+              </div>
+              <div class="metric-body">
+                <div class="sun-curve-container">
+                  <div class="sun-svg-wrapper">
+                    <svg class="sun-svg" viewBox="0 0 100 50" preserveAspectRatio="none">
+                      <line x1="0" y1="45" x2="100" y2="45" class="sun-horizon" stroke="var(--md-sys-color-outline)" stroke-width="1" />
+                      <path d="M 10 45 A 40 40 0 0 1 90 45" class="sun-curve-path" id="sun-curve" stroke="var(--md-sys-color-outline)" stroke-width="2" stroke-dasharray="4,4" fill="none" />
+                      <circle cx="10" cy="45" r="4.5" class="sun-node" id="sun-node" />
+                    </svg>
+                  </div>
+                  <div class="sun-time-row">
+                    <div class="sunrise-time">
+                      <span id="sunrise-val">--:--</span>
+                    </div>
+                    <div class="sunset-time">
+                      <span id="sunset-val">--:--</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. UV Index Scale -->
+            <div class="glass-card metric-card">
+              <div class="metric-header">
+                <span class="material-symbols-outlined">light_mode</span>
+                紫外线指数 (UV)
+              </div>
+              <div class="metric-body">
+                <div class="uv-container">
+                  <div class="uv-row">
+                    <span class="uv-value" id="uv-val">--</span>
+                    <span class="uv-desc" id="uv-desc">无数据</span>
+                  </div>
+                  <div class="uv-bar">
+                    <div class="uv-fill" id="uv-fill" style="width: 0%;"></div>
+                  </div>
+                  <span class="range-desc" id="uv-advice" style="font-size: 12px; color: var(--md-sys-color-on-surface-variant);">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Humidity Card -->
+            <div class="glass-card metric-card">
+              <div class="metric-header">
+                <span class="material-symbols-outlined">humidity_percentage</span>
+                相对湿度
+              </div>
+              <div class="metric-body">
+                <div class="humidity-container">
+                  <span class="humidity-val" id="humidity-val">--</span>
+                  <span class="dew-point-desc" id="dew-point-val">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. Comfort Indicators (Barometer + Visibility) -->
+            <div class="glass-card metric-card">
+              <div class="metric-header">
+                <span class="material-symbols-outlined">compress</span>
+                气压与能见度
+              </div>
+              <div class="metric-body" style="display: flex; flex-direction: column; gap: 12px; justify-content: center;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 13px; color: var(--md-sys-color-on-surface-variant); font-weight: 500;">大气气压</span>
+                  <span style="font-size: 18px; font-weight: 700;" id="barometer-val">-- hPa</span>
+                </div>
+                <div style="border-top: 1px solid rgba(var(--md-sys-color-outline), 0.15); padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 13px; color: var(--md-sys-color-on-surface-variant); font-weight: 500;">水平能见度</span>
+                  <span style="font-size: 18px; font-weight: 700;" id="visibility-val">-- km</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==========================================
+             2B. VIEW 2: SAVED CITIES MANAGER PANEL
+             ========================================== -->
+        <section class="view-panel" id="cities-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="font-size: 24px; font-weight: 700;">已保存的城市</h2>
+            <button class="segmented-btn active" id="add-current-city-nav" style="border-radius: 12px; padding: 8px 16px; border: 1px solid var(--md-sys-color-primary);">
+              <span class="material-symbols-outlined" style="font-size: 18px; vertical-align: middle; margin-right: 4px;">add</span>添加当前城市
+            </button>
+          </div>
+          
+          <div class="cities-list-grid" id="saved-cities-list">
+            <!-- Saved city cards are dynamically generated here -->
+          </div>
+        </section>
+
+        <!-- ==========================================
+             2C. VIEW 3: SETTINGS PANEL
+             ========================================== -->
+        <section class="view-panel" id="settings-panel">
+          <h2 style="font-size: 24px; font-weight: 700; margin-bottom: 16px;">应用设置</h2>
+          
+          <div class="settings-list">
+            
+            <!-- Temperature Unit Toggle -->
+            <div class="settings-item">
+              <div class="settings-info">
+                <span class="settings-title">温度单位</span>
+                <span class="settings-desc">选择全局温度展示格式（摄氏度 / 华氏度）</span>
+              </div>
+              <div class="segmented-btn-group">
+                <button class="segmented-btn active" id="unit-c-btn">°C</button>
+                <button class="segmented-btn" id="unit-f-btn">°F</button>
+              </div>
+            </div>
+            
+            <!-- Theme Toggle Mode -->
+            <div class="settings-item">
+              <div class="settings-info">
+                <span class="settings-title">深色模式</span>
+                <span class="settings-desc">开启或关闭深色主调以缓解眼睛疲劳</span>
+              </div>
+              <label class="md-switch">
+                <input type="checkbox" id="dark-mode-switch" checked />
+                <span class="md-switch-slider"></span>
+              </label>
+            </div>
+            
+            <!-- Auto Geolocation on Startup -->
+            <div class="settings-item">
+              <div class="settings-info">
+                <span class="settings-title">启动时自动定位</span>
+                <span class="settings-desc">每次打开应用时，尝试获取并更新当前位置天气</span>
+              </div>
+              <label class="md-switch">
+                <input type="checkbox" id="auto-locate-switch" checked />
+                <span class="md-switch-slider"></span>
+              </label>
+            </div>
+
+            <!-- Clear Storage -->
+            <div class="settings-item" style="border: 1px solid rgba(239, 68, 68, 0.2);">
+              <div class="settings-info">
+                <span class="settings-title" style="color: #ef4444;">清空本地数据</span>
+                <span class="settings-desc">删除所有已保存城市，重置设置为出厂默认状态</span>
+              </div>
+              <button 
+                class="segmented-btn" 
+                id="reset-app-btn" 
+                style="color: #ef4444; border: 1px solid #ef4444; border-radius: 12px;"
+              >
+                全部重置
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ==========================================
+           3. FLOATING ACTION BUTTON (FAB)
+           ========================================== -->
+      <button class="fab" id="global-fab" title="收藏当前城市">
+        <span class="material-symbols-outlined" id="fab-icon">favorite</span>
+      </button>
+
+      <!-- ==========================================
+           4. ADAPTIVE NAVIGATION (MOBILE BOTTOM BAR)
+           ========================================== -->
+      <nav class="bottom-nav">
+        <a href="#forecast" class="nav-item active" data-view="forecast">
+          <div class="nav-icon-wrapper">
+            <div class="nav-item-indicator"></div>
+            <span class="material-symbols-outlined">wb_sunny</span>
+          </div>
+          <span class="nav-label">预报</span>
+        </a>
+        
+        <a href="#cities" class="nav-item" data-view="cities">
+          <div class="nav-icon-wrapper">
+            <div class="nav-item-indicator"></div>
+            <span class="material-symbols-outlined">location_on</span>
+          </div>
+          <span class="nav-label">城市</span>
+        </a>
+        
+        <a href="#settings" class="nav-item" data-view="settings">
+          <div class="nav-icon-wrapper">
+            <div class="nav-item-indicator"></div>
+            <span class="material-symbols-outlined">settings</span>
+          </div>
+          <span class="nav-label">设置</span>
+        </a>
+      </nav>
+
+      <!-- ==========================================
+           5. NOTIFICATION TOAST POPUP
+           ========================================== -->
+      <div class="toast-container" id="toast-message">
+        <span class="material-symbols-outlined" id="toast-icon">info</span>
+        <span id="toast-text">通知内容</span>
+      </div>
+
+      <!-- ==========================================
+           6. GLOBAL SYSTEM LOADING OVERLAY
+           ========================================== -->
+      <div class="loader-overlay" id="global-loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text" id="loader-text">正在定位当前位置...</div>
+      </div>
+
+    </div>
+
+    <!-- Main Module Application Logic -->
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
