@@ -1095,6 +1095,52 @@ function setupEventListeners() {
       ripple.remove();
     }, 600);
   });
+
+  // K. Premium Drag-to-Scroll for 24h Hourly Forecast
+  const hourlyList = document.getElementById('hourly-list');
+  if (hourlyList) {
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    let hasMoved = false;
+
+    hourlyList.addEventListener('mousedown', (e) => {
+      isDown = true;
+      hasMoved = false;
+      hourlyList.classList.add('grabbing');
+      startX = e.pageX - hourlyList.offsetLeft;
+      scrollLeft = hourlyList.scrollLeft;
+    });
+
+    hourlyList.addEventListener('mouseleave', () => {
+      isDown = false;
+      hourlyList.classList.remove('grabbing');
+    });
+
+    hourlyList.addEventListener('mouseup', () => {
+      isDown = false;
+      hourlyList.classList.remove('grabbing');
+    });
+
+    hourlyList.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      const x = e.pageX - hourlyList.offsetLeft;
+      const walk = (x - startX) * 1.5; // Scroll speed multiplier
+      if (Math.abs(x - startX) > 5) {
+        hasMoved = true;
+        e.preventDefault();
+      }
+      hourlyList.scrollLeft = scrollLeft - walk;
+    });
+
+    // Intercept clicks during dragging to prevent accidental ripple animations
+    hourlyList.addEventListener('click', (e) => {
+      if (hasMoved) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+  }
 }
 
 /* Sync settings switch check indicators */
